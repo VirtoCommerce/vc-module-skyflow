@@ -73,12 +73,37 @@ public class SkyflowAuthorizationHandlerTests
     [InlineData("not a url")]
     public async Task SendAsync_GatewayNotConfigured_DoesNotAddTheToken(string gatewayUri)
     {
-        var (invoker, inner, _) = CreateInvoker(gatewayUri);
+        var (invoker, inner, skyflowClient) = CreateInvoker(gatewayUri);
 
         await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{GatewayUri}/v1/gateway/outboundRoutes/route-id"), TestContext.Current.CancellationToken);
 
         Assert.False(inner.Request.Headers.Contains(ConnectionAuthorizationHeader));
         Assert.False(inner.Request.Headers.Contains(AuthorizationHeader));
+        Assert.Equal(0, skyflowClient.TokenRequests);
+    }
+
+    [Theory]
+    [InlineData("https://VAULT-ID.gateway.skyflowapis.com/v1/gateway/outboundRoutes/route-id")]
+    [InlineData("https://vault-id.gateway.skyflowapis.com:443/v1/gateway/outboundRoutes/route-id")]
+    public async Task SendAsync_EquivalentGatewayHost_AddsTheConnectionToken(string url)
+    {
+        var (invoker, inner, _) = CreateInvoker(GatewayUri);
+
+        await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Post, url), TestContext.Current.CancellationToken);
+
+        Assert.Equal(AccessToken, inner.Request.Headers.GetValues(ConnectionAuthorizationHeader).Single());
+    }
+
+    [Fact]
+    public async Task SendAsync_RequestWithConnectionHeader_KeepsOnlyTheConfiguredToken()
+    {
+        var (invoker, inner, _) = CreateInvoker(GatewayUri);
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{GatewayUri}/v1/gateway/outboundRoutes/route-id");
+        request.Headers.Add(ConnectionAuthorizationHeader, "other-token");
+
+        await invoker.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AccessToken, inner.Request.Headers.GetValues(ConnectionAuthorizationHeader).Single());
     }
 
     private static (HttpMessageInvoker Invoker, CapturingHandler Inner, FakeSkyflowClient SkyflowClient) CreateInvoker(string gatewayUri)
