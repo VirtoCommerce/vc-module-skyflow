@@ -160,6 +160,19 @@ Configuration example.
        }
 ```
 
+The `Skyflow` HTTP client adds the connection token (`X-Skyflow-Authorization` header) only to requests for the configured `gatewayURI` host. Requests for any other host are sent without it.
+
+When the target payment method is Authorize.Net, allow the Skyflow gateway route and HTTP client in the Authorize.Net configuration, otherwise the tokenized card transaction is refused:
+
+```json
+"Payments": {
+    "AuthorizeNet": {
+        "AllowedProxyEndpoints": [ "https://a370a9658141.gateway.skyflowapis-preview.com/v1/gateway/outboundRoutes/b47bea9c61c74cf4aac3b26d09aaf825/xml/v1/request.api" ],
+        "AllowedProxyHttpClientNames": [ "Skyflow" ]
+    }
+}
+```
+
 
 
 ## Customization
